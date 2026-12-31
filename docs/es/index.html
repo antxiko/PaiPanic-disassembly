@@ -1,0 +1,99 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pai Panic - desensamblado comentado</title>
+<style>
+:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
+  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;
+  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}
+:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;
+  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;
+  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;
+  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.w{max-width:1120px;margin:0 auto}
+.n{max-width:68ch}
+h1,h2,h3,h4{font-weight:400;text-wrap:balance}
+a{color:var(--cyan)}
+img{image-rendering:pixelated;max-width:100%;height:auto;display:block}
+header.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+  padding:4rem 0 2rem;text-align:center}
+header.top img{width:min(100%,642px)}
+.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}
+.claim b{color:var(--tinta);font-weight:400}
+.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}
+.ficha b{color:var(--rojo);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}
+nav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);
+  margin-bottom:1rem}
+section{margin-top:4.5rem;scroll-margin-top:1rem}
+section>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;
+  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}
+.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.cifra{background:var(--panel);padding:1.1rem}
+.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;
+  font-variant-numeric:tabular-nums;line-height:1.2}
+.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}
+.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}
+.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}
+.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}
+.hall p{margin:0 0 1rem}
+pre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;
+  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}
+.par{display:grid;gap:1.25rem;grid-template-columns:1fr}
+@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}
+.par figure{margin:0}
+table{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;
+  overflow-x:auto}
+th,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}
+th{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+td.num{font-variant-numeric:tabular-nums;color:var(--oro)}
+.nivel{margin-top:2rem}
+.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}
+.nivel em{color:var(--cyan);font-style:normal}
+.sep{color:var(--suave);margin:0 .6rem}
+.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}
+.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;
+  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}
+.dir{font-variant-numeric:tabular-nums;color:var(--verde)}
+footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
+  color:var(--suave);font-size:12px}
+
+/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un
+   100% mal leido hace mas dano que no ponerlo. */
+.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;
+  padding:1rem 1.2rem;max-width:900px;border-radius:4px}
+.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}
+.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;margin:1.5rem 0}
+.galeria figure{margin:0}
+.galeria img{width:100%;height:auto;image-rendering:pixelated;
+  border:1px solid var(--linea);border-radius:3px}
+.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
+td audio{min-width:270px}
+audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
+</style>
+<header class="top">
+  <img src="data:image/png;base64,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" alt="Pai Panic">
+  <p class="claim">Mahjong <b>a martillazos</b>: las fichas pasan por una cinta y t&uacute; las tiras a tu mano mientras te llueven <b>dados</b>. Cuenta veintis&eacute;is jugadas, y <b>dos las cuenta mal</b>.</p>
+  <p class="ficha"><b>ASCII, 1983</b> - de <b>Y. Komatsuda</b> - <b>16 KB</b> - <b>MSX</b> - Volcado <b>5558ba63...</b></p>
+</header>
+<p class="ficha" style="border:1px solid var(--oro);padding:.8em 1em;margin:1.5em 0">
+<b>Aqu&iacute; no hay capturas de otro emulador.</b> Cada imagen sale de <b>leer la ROM</b> o de <b>ejecutarla</b> en un emulador nuestro.</p>
+<nav><a href="EL-JUEGO.html">El juego</a><a href="LAS-JUGADAS.html">Las jugadas</a><a href="EL-SONIDO.html">El sonido</a><a href="LOS-TEXTOS.html">Los textos</a><span style="opacity:.35">|</span><a href="SECRETOS.html">Lo que se qued&oacute; dentro</a><span style="opacity:.35">|</span><a href="POR-DENTRO.html">Por dentro</a><a href="../" style="margin-left:auto;color:var(--oro)">In English</a></nav>
+<section id="numbers">
+  <h2>El cartucho en cifras</h2>
+  <div class="cifras"><div class="cifra"><b>100 %</b><span>del binario explicado</span></div><div class="cifra"><b>408</b><span>rutinas y etiquetas</span></div><div class="cifra"><b>40,9 %</b><span>del listado comentado</span></div><div class="cifra"><b>8.615</b><span>bytes de código</span></div><div class="cifra"><b>7.769</b><span>bytes de datos</span></div><div class="cifra"><b>0</b><span>bytes sin identificar</span></div></div>
+</section>
+<section id="pages"><h2>Lo que hay dentro</h2><div class="hall"><h3>El juego</h3><ul><li><a href="EL-JUEGO.html">El juego</a>: la cinta, el martillo y los dados.</li><li><a href="LAS-JUGADAS.html">Las jugadas</a>: lo que vale cada una, y dos fallos.</li><li><a href="EL-SONIDO.html">El sonido</a>: la m&uacute;sica y cinco ruidos, en MP3.</li><li><a href="LOS-TEXTOS.html">Los textos</a>: lo que dice en japon&eacute;s, traducido.</li></ul></div><div class="hall"><h3>Curiosidades</h3><ul><li><a href="SECRETOS.html">Lo que se qued&oacute; dentro</a>: qui&eacute;n hizo la m&uacute;sica, y la fecha.</li></ul></div><div class="hall"><h3>Por dentro</h3><ul><li><a href="POR-DENTRO.html">Por dentro</a>: c&oacute;mo est&aacute; hecho.</li></ul></div></section>
+<footer><p>Esto es trabajo de documentación y preservación: el código y los gráficos siguen siendo de sus autores y de ASCII, y la imagen del cartucho no se distribuye.</p></footer>

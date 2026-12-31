@@ -1,0 +1,1871 @@
+# Notas de Pai Panic. L nombre, C comentario, B cabecera, D datos, F anchura
+D 0x8000 0x8010 cabecera "AB" y la direccion de INIT, 0x8012
+D 0x8010 0x8012 relleno FF: en los demas cartuchos de ASCII, aqui va donde esta la firma
+D 0x82FC 0x830A cuantos_dados Por nivel mas ronda: cuantos dados que botan y cuantos que ruedan
+D 0x8374 0x8398 sprites_del_castigo Nueve sprites: linea, columna, dibujo y color
+D 0x8398 0x8418 dibujos_del_castigo El letrero "チョンボ", mano nula: cuatro sprites
+D 0x847C 0x8488 fichas_de_arriba Donde van el viento de la ronda, el del jugador y el dora
+D 0x8797 0x87A3 mascaras Las mascaras para cortar una ficha segun donde caiga
+D 0x8BF8 0x8C08 alturas_del_salto Lo que sube en cada uno de los dieciseis pasos del salto
+D 0x8C08 0x8C1A caracteres_del_jugador Los nueve caracteres de cada juego de dibujos
+D 0x916E 0x9172 dibujo_punto Cuatro lineas: el relieve del dado
+D 0x926A 0x928A alturas_del_bote A que altura va el dado que bota en cada paso
+D 0x95E9 0x95F1 alturas_del_martillo A que altura va el martillo que vuela
+D 0x96B8 0x9AF8 dibujos_fichas Las 34 fichas: nueve de caracteres, nueve de circulos, nueve de bambues, tres dragones y cuatro vientos
+D 0x9AF8 0xA078 dibujos_sprites Los demas sprites: el jugador, los golpes, el martillo y los dados
+D 0xA078 0xA1BF pantalla_del_juego La pantalla: columna, fila y caracteres
+D 0xA1BF 0xA1DF sprites_fijos Ocho sprites que no se mueven: linea, columna, dibujo y color
+D 0xA1DF 0xA36F caracteres_del_juego Los caracteres: el mueble, las letras y las cifras
+D 0xA36F 0xA38F colores_del_juego Los colores, de ocho en ocho caracteres
+D 0xA38F 0xA44F dibujos_del_jugador Seis posturas de 16 x 16
+D 0xA44F 0xA48F letrero_player_1 Primer trozo de "PLAYER"
+D 0xA48F 0xA5B7 letreros_gordos Las letras de "PLAYER" y "GAME OVER"
+D 0xA5B7 0xA5F7 letrero_ryukyoku "流局": se acabo el muro
+D 0xAC61 0xAC67 fichas_verdes 2, 3, 4, 6 y 8 de bambu y el dragon verde
+D 0xAD61 0xAD6E trece_huerfanos Las trece fichas de esa jugada
+D 0xB00F 0xB117 pantalla_de_puntos Los recuadros de los puntos: columna, fila y caracteres
+D 0xB117 0xB122 colores_del_menu Los colores del menu, que siguen en los de abajo
+D 0xB122 0xB142 colores_de_puntos Los colores de la pantalla de los puntos
+D 0xB142 0xB1BA nombres_de_jugadas Treinta nombres, de cuatro caracteres japoneses cada uno. Para "四喜和" reutiliza el 貫 de "一気通貫"
+D 0xB1BA 0xB81A dibujos_kanji Los 51 caracteres japoneses de los nombres
+D 0xB81A 0xB95A dibujos_cifras_grandes Las diez cifras de 16 x 16. El 1 y el 2 valen tambien para "PLAYER 1" y "PLAYER 2"
+D 0xB95A 0xB9FA dibujos_recuadros Las esquinas y los bordes de la pantalla de los puntos
+D 0xB9FA 0xBB3A caracteres_del_menu El titulo y las letras del menu
+D 0xBB3A 0xBC5B pantalla_del_menu El menu: columna, fila y caracteres
+D 0xBD3C 0xBD41 hueco Cinco bytes que no se ejecutan
+D 0xBE1E 0xBE23 valores_de_una_voz Con que empieza cada voz
+D 0xBE23 0xBE3B tonos Los doce tonos de la octava mas grave
+D 0xBE66 0xBE69 salto_del_gancho JP BC5B, para copiarlo en FD9F
+D 0xBE94 0xBEBC ruidos Cinco ruidos: registros 4, 5, 6, 7 y de 10 a 13
+D 0xBEBC 0xBEF5 musica_a La primera voz
+D 0xBEF5 0xBF31 musica_b La segunda
+D 0xBF31 0xBF89 firma "Music data by Bug Bird  Effect and sound routine by Mai" y "ASCII PACKAGE SECT 1983 10 25". No lo lee nadie
+D 0xBF89 0xC000 relleno_final FF, ceros y un 80h
+B 0x8012 ===== EL ARRANQUE Y LAS PARTIDAS =====
+L 0x8012 inicio
+C 0x8012 la pila, por debajo de las variables del sonido
+C 0x8015 el sonido, a cero
+C 0x8018 engancha la musica al reloj
+C 0x801B las dos voces
+C 0x8020 prepara una voz
+C 0x8028 prepara una voz
+C 0x802B la flecha, en un jugador y nivel 1
+C 0x802E la flecha del menu: el nivel
+L 0x8031 otra_partida
+C 0x8031 prepara la pantalla del juego
+C 0x8034 dibuja el menu
+C 0x8037 y espera a que elijan
+C 0x803A baraja el azar con el registro R
+C 0x803F si ha cantado ron sin tenerlo
+C 0x8042 la ficha que cae: su linea
+C 0x8045 cuantos puntos ha corrido la cinta: a los 14, otra ficha
+C 0x8048 el turno de la cinta
+C 0x804B el turno de la ficha que cae
+C 0x804E el turno de andar
+C 0x8051 el turno del salto
+C 0x8054 el turno de ordenar
+C 0x8057 el turno del martillo
+C 0x805A empieza el jugador 1
+C 0x805C a quien le toca, 1 o 2
+C 0x805F el turno de los dados que botan
+C 0x8064 si se esta ordenando la mano: 22h, no
+C 0x8069 el viento de la ronda
+C 0x806F los puntos del jugador 1, sin el cero final
+C 0x8072 los del jugador 2
+C 0x8077 el viento del jugador
+C 0x807A cinco martillos para cada uno, ademas del que lleva
+C 0x807C los martillos del jugador 1
+C 0x807F los del jugador 2
+L 0x8082 otra_mano
+C 0x808A prepara una voz
+C 0x8092 prepara una voz
+C 0x8095 una de las 34 fichas
+C 0x8097 un numero al azar, de 0 a C-1
+C 0x809A el dora de esta mano
+C 0x809D reparte el muro
+C 0x80A0 73 fichas: las 56 y las que tarda en vaciarse la cinta
+C 0x80A2 cuantas fichas faltan para acabar
+C 0x80A7 si ha pedido ron
+C 0x80AA por el nivel y la ronda, cuantos dados
+C 0x80AD el nivel elegido, de 0 a 3
+C 0x80B1 el viento de la ronda
+C 0x80B5 dos bytes por nivel
+C 0x80BB los que botan
+C 0x80BD cuantos dados que botan puede haber
+C 0x80C0 y los que ruedan
+C 0x80C1 cuantos dados que ruedan puede haber
+C 0x80C6 cuantos hay
+C 0x80C9 cuantos hay
+C 0x80CC los dados que ruedan
+C 0x80CF los dados que ruedan
+C 0x80D2 borra los cuatro dados
+C 0x80D5 los dados que ruedan
+C 0x80D9 prepara la pantalla del juego
+C 0x80DC las fichas de arriba
+C 0x80E1 los puntos de un jugador
+C 0x80E4 los puntos de los dos
+C 0x80E6 los puntos de un jugador
+C 0x80E9 a quien le toca, 1 o 2
+C 0x80EC los martillos que quedan
+C 0x80EF "PLAYER" y su numero
+C 0x80F2 lleva la cinta a la VRAM
+C 0x80F5 un respiro
+C 0x80F8 un respiro
+C 0x80FB aun no esta pintado en ningun sitio
+C 0x80FE donde estaba pintado
+C 0x8101 en el centro
+C 0x8103 donde esta, de cuarto en cuarto de ficha
+C 0x8108 por donde va el salto, 0 en el suelo
+C 0x810B como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x810E pinta al jugador
+C 0x8111 empieza la musica
+C 0x8113 cambia las tres voces
+C 0x8116 la mano
+C 0x8119 calla
+C 0x811B cambia las tres voces
+C 0x811E FF: se ha quedado sin martillos
+C 0x811F fin para el
+C 0x8123 88h: ha pedido ron
+L 0x812C a_quien_le_toca
+C 0x812C cuantos juegan
+C 0x8133 a quien le toca, 1 o 2
+C 0x813A los martillos del jugador 1
+C 0x813D ¿los dos sin martillos?
+C 0x8141 los del jugador 2
+C 0x8146 al menu
+L 0x814B le_toca_al_2
+C 0x814D a quien le toca, 1 o 2
+C 0x8150 los del jugador 2
+L 0x8157 le_toca_al_1
+C 0x8159 a quien le toca, 1 o 2
+C 0x815C los martillos del jugador 1
+L 0x8164 cambia_el_viento Despues de cada mano; con dos, cuando han jugado los dos
+C 0x8164 el viento del jugador
+C 0x8167 el viento del jugador
+C 0x816B el viento del jugador
+C 0x816E cada cuatro, cambia la ronda, y con ella los dados
+C 0x8171 el viento de la ronda
+C 0x8172 el viento de la ronda
+L 0x8177 ha_pedido_ron
+C 0x8177 lo que vale la mano
+C 0x817D nada: el castigo
+L 0x8181 suma_los_puntos A x 100: 36 y 64 veces
+C 0x8187 por 4
+C 0x818F por 36
+C 0x8190 por 32
+C 0x819C y por 100
+C 0x819D por 64
+C 0x81A1 mas 64: 100
+C 0x81A3 a quien le toca, 1 o 2
+C 0x81AA los puntos del jugador 1, sin el cero final
+C 0x81AD al jugador 1
+C 0x81AE los puntos del jugador 1, sin el cero final
+C 0x81B1 los martillos del jugador 1
+C 0x81B4 y un martillo de regalo
+C 0x81B7 los del jugador 2
+C 0x81BA al jugador 2
+C 0x81BB los del jugador 2
+C 0x81BE los del jugador 2
+C 0x81C1 los del jugador 2
+C 0x81C2 una pausa larga
+C 0x81C7 espera HL vueltas
+L 0x81CD se_acabo_para_el
+C 0x81CE "GAME OVER"
+C 0x81D6 espera HL vueltas
+L 0x81DE letrero_player
+C 0x81DE borra la cinta
+C 0x81E1 el dibujo de la cinta
+C 0x81E7 el dibujo de la cinta
+C 0x81EB "PLAYER"
+C 0x81EE donde va "PLAYER"
+C 0x81F1 seis letras
+C 0x81F6 el 1
+C 0x81F9 donde va el numero del jugador
+C 0x81FC y una cifra
+C 0x81FF a quien le toca, 1 o 2
+C 0x8205 o el 2
+L 0x8209 letrero_game_over
+C 0x8209 primero, quien
+C 0x820C el dibujo de la mano de antes
+C 0x820F el dibujo de la mano de antes
+C 0x8215 el dibujo de la mano de antes
+C 0x8219 la G
+C 0x821C la primera letra
+C 0x821F 32 bytes
+C 0x8224 la A, de "PLAYER"
+C 0x8227 la segunda
+C 0x822A 32 bytes
+C 0x822F la M
+C 0x8232 la tercera
+C 0x8235 32 bytes
+C 0x823A la E, de "PLAYER"
+C 0x823D la cuarta
+C 0x8240 32 bytes
+C 0x8245 la O y la V
+C 0x8248 la quinta y la sexta
+C 0x8250 la E y la R, tambien
+C 0x8253 y las dos ultimas
+C 0x825B lleva la cinta a la VRAM
+C 0x825E lleva la mano de antes a la VRAM
+B 0x8262 ===== EL MENU =====
+L 0x8262 menu
+C 0x8262 la flecha del menu: el nivel
+C 0x8266 la flecha
+C 0x826B los cursores
+C 0x8270 o cualquiera de los dos joysticks
+C 0x827A donde estaba, un hueco
+C 0x827F la flecha del menu: el nivel
+C 0x8284 espera un rato, mirando los botones
+C 0x8290 FF: apretado
+C 0x8294 los dos joysticks y el teclado
+C 0x8299 al rato vuelve a mirar los cursores
+L 0x82A1 elegido
+C 0x82A1 un respiro
+C 0x82A4 espera HL vueltas
+C 0x82AA el nivel elegido, de 0 a 3
+C 0x82AD uno o dos
+C 0x82AF cuantos juegan
+L 0x82B3 flecha D, uno o dos jugadores; E, el nivel
+C 0x82B5 cada nivel, dos filas
+C 0x82B8 desde la 14
+C 0x82BC un jugador, columna 13
+C 0x82C1 dos, columna 18
+C 0x82C3 con dos, la flecha mira al otro lado
+C 0x82C4 en los colores de los caracteres
+C 0x82C7 HL + 32 x E + D: la casilla
+C 0x82CA la flecha o un hueco
+L 0x82D4 mueve_la_flecha A, que mando
+C 0x82E3 5 es abajo; 1, arriba
+L 0x82EB hacia_un_lado
+C 0x82EF 3, derecha: dos jugadores
+C 0x82F5 7, izquierda: uno
+L 0x82F7 cuatro_niveles
+C 0x82F8 en rueda
+B 0x830A ===== RON SIN TENERLO =====
+L 0x830A castigo Le cae encima el letrero "チョンボ" y pierde el martillo
+C 0x830A el juego de sprites de 1800h
+C 0x8310 los dibujos
+C 0x8313 fila 0, columna 0
+C 0x831C y los sprites
+C 0x8328 empieza abajo del todo, fuera de la pantalla
+L 0x832B baja_el_letrero
+C 0x832C cuatro sprites, uno al lado de otro
+C 0x832F la columna y la linea de un sprite
+C 0x8333 dieciseis puntos mas alla
+C 0x833C despacio
+C 0x833F espera HL vueltas
+C 0x8343 un punto cada vez
+C 0x8345 hasta el jugador
+C 0x8349 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x834C como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x834E el golpe
+C 0x8352 lo que le ha pasado
+C 0x8357 si ha cantado ron sin tenerlo
+L 0x835A espera_el_martillo
+C 0x835D espera HL vueltas
+C 0x8360 vuela
+C 0x8369 si ha cantado ron sin tenerlo
+C 0x836D otro martillo
+C 0x836F un ruido
+L 0x8418 fichas_de_arriba_y_dora
+C 0x841C el viento de la ronda
+C 0x841F 30: el primero de los vientos
+C 0x8428 el viento del jugador
+C 0x8434 el dora
+L 0x843B pinta_ficha_de_arriba
+C 0x843E por 32
+C 0x8440 por 32
+C 0x844A su dibujo
+C 0x844B en los dos juegos de sprites
+C 0x844D su sitio en la tabla de los sprites
+C 0x8450 32 bytes
+C 0x8453 el mismo dibujo dos veces
+C 0x845C lo mismo en el otro juego
+C 0x845E el sitio de esta ficha en la tabla
+C 0x8461 32 bytes
+C 0x846B su columna
+C 0x846E arriba del todo
+C 0x8470 blanca
+C 0x8472 el dibujo
+C 0x8475 y que sprite es
+C 0x8478 un sprite, con sus cuatro bytes
+B 0x8488 ===== LA MANO =====
+L 0x8488 mano Devuelve en B: FF, sin martillos; 0, se acabo el muro; 1, castigado; 88h, pide ron
+C 0x8488 el turno de la cinta
+C 0x848B el turno de la cinta
+C 0x848C el turno de la cinta
+C 0x848D cada cuatro vueltas, la cinta
+C 0x8491 el turno de la cinta
+C 0x8493 un punto a la derecha
+C 0x8496 cuantas fichas faltan para acabar
+C 0x8499 ¿quedan fichas?
+C 0x849C no: ya no salen mas dados
+C 0x849E cuantos dados que ruedan puede haber
+C 0x84A1 cuantos dados que botan puede haber
+C 0x84A4 cuantos hay
+C 0x84A8 cuantos hay
+C 0x84AC espera a que se vayan los que hay
+C 0x84AE como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x84B3 y a que el jugador este de pie
+C 0x84B5 si se esta ordenando la mano: 22h, no
+C 0x84BC "流局": mano sin ganador
+C 0x84BF donde va "流局"
+C 0x84C7 lleva la cinta a la VRAM
+C 0x84CF espera HL vueltas
+C 0x84D2 ocho pausas, con el letrero puesto
+L 0x84D7 sin_cinta
+C 0x84D7 sin cinta que mover, una pausa igual de larga
+C 0x84DA espera HL vueltas
+L 0x84DD turnos Cada cosa se mueve cada tantas vueltas
+C 0x84DD el turno de la ficha que cae
+C 0x84E0 el turno de la ficha que cae
+C 0x84E1 el turno de la ficha que cae
+C 0x84E6 el turno de la ficha que cae
+C 0x84E8 la ficha que cae
+C 0x84EB el turno de andar
+C 0x84EE el turno de andar
+C 0x84EF el turno de andar
+C 0x84F4 el turno de andar
+C 0x84F6 andar
+C 0x84F9 ¿le da algun dado?
+C 0x84FC el turno del salto
+C 0x84FF el turno del salto
+C 0x8500 el turno del salto
+C 0x8505 el turno del salto
+C 0x8507 el salto
+C 0x850A ¿le da algun dado?
+C 0x850D el turno de ordenar
+C 0x8510 el turno de ordenar
+C 0x8511 el turno de ordenar
+C 0x8516 el turno de ordenar
+C 0x8518 si se esta ordenando la mano: 22h, no
+C 0x851F ordenar la mano
+C 0x8524 lo mismo cuando no se ordena
+C 0x8527 espera HL vueltas
+C 0x852A el turno de los dados que ruedan
+C 0x852D el turno de los dados que ruedan
+C 0x852E el turno de los dados que ruedan
+C 0x8533 el turno de los dados que ruedan
+C 0x8535 los dados que ruedan
+C 0x8538 ¿le da algun dado?
+C 0x853B el turno de los dados que botan
+C 0x853E el turno de los dados que botan
+C 0x853F el turno de los dados que botan
+C 0x8544 el turno de los dados que botan
+C 0x8546 los que botan
+C 0x8549 el turno del martillo
+C 0x854C el turno del martillo
+C 0x854D el turno del martillo
+C 0x8555 el martillo que vuela
+C 0x855D no queda ninguno
+L 0x8560 mira_el_boton Solo si no cae otra ficha, no se ordena, no salta, no le han dado y esta justo encima de un hueco
+C 0x8560 el turno de la cinta
+C 0x8563 el turno de la cinta
+C 0x8569 la ficha que cae: su linea
+C 0x8570 si se esta ordenando la mano: 22h, no
+C 0x8578 por donde va el salto, 0 en el suelo
+C 0x857F como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8587 donde esta, de cuarto en cuarto de ficha
+C 0x8590 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8598 en los topes del mueble no hay nada que golpear
+C 0x85A0 a quien le toca, 1 o 2
+C 0x85A3 el joystick del que juega
+C 0x85A9 o el espacio
+L 0x85AC boton
+C 0x85AC si el boton estaba ya apretado
+C 0x85AF si el boton estaba ya apretado
+C 0x85B0 si el boton estaba ya apretado
+C 0x85B2 solo vale recien apretado
+C 0x85B6 donde esta, de cuarto en cuarto de ficha
+C 0x85BA posicion entre cuatro
+C 0x85BC de cuartos a huecos
+C 0x85BF como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x85C4 mira hacia un lado o hacia el otro
+C 0x85C6 golpea al lado de donde esta
+C 0x85C7 el martillazo
+C 0x85CA si ha pedido ron
+C 0x85D1 ha pedido ron
+L 0x85D4 espera
+C 0x85D6 hasta que las dos mitades sean cero
+L 0x85DC corre_la_cinta Un punto a la derecha, linea a linea
+C 0x85DF el dibujo de la cinta, por la mitad
+C 0x85E3 de un juego de tiras a otro
+C 0x85E6 dieciseis lineas
+C 0x85EA en dos mitades, porque son 32 caracteres de ancho
+C 0x85EE el punto que entra por la izquierda
+C 0x85F0 y pasa de caracter en caracter
+C 0x85F4 el caracter 2 de la tira
+C 0x85F8 el caracter 3 de la tira
+C 0x85FC el caracter 4 de la tira
+C 0x8600 el caracter 5 de la tira
+C 0x8604 el caracter 6 de la tira
+C 0x8608 el caracter 7 de la tira
+C 0x860C la mitad de la pantalla
+C 0x8610 el caracter 9 de la tira
+C 0x8614 el caracter 10 de la tira
+C 0x8618 el caracter 11 de la tira
+C 0x861C el caracter 12 de la tira
+C 0x8620 el caracter 13 de la tira
+C 0x8624 el caracter 14 de la tira
+C 0x8628 el caracter 15 de la tira
+C 0x862C el que sale, para la otra mitad
+C 0x8631 la otra mitad
+C 0x8635 la linea siguiente
+C 0x863A lleva la cinta a la VRAM
+C 0x863D cuantos puntos ha corrido la cinta: a los 14, otra ficha
+C 0x8640 cuantos puntos ha corrido la cinta: a los 14, otra ficha
+C 0x8641 cuantos puntos ha corrido la cinta: a los 14, otra ficha
+C 0x8642 catorce: ya cabe otra ficha
+C 0x8646 cuantos puntos ha corrido la cinta: a los 14, otra ficha
+C 0x864B el turno de la cinta
+C 0x864E el turno de la cinta
+L 0x8654 mano_a_vram En los dos juegos de caracteres
+C 0x8657 el dibujo de la mano
+C 0x8663 el dibujo de la mano
+L 0x866D mano_de_antes_a_vram
+C 0x8670 el dibujo de la mano de antes
+C 0x867C el dibujo de la mano de antes
+L 0x8686 cinta_a_vram En el juego que no se ve, y luego lo enseña
+C 0x8686 que juego de dibujos se ve, el par o el impar
+C 0x8699 el dibujo de la cinta, lo que se ve
+C 0x86A8 que juego se ve
+L 0x86AE entra_una_ficha
+C 0x86B1 de derecha a izquierda
+C 0x86B5 corre las quince
+C 0x86C2 por que ficha del muro va
+C 0x86C6 y la nueva, a la izquierda
+C 0x86CB ya no quedan
+C 0x86CE por que ficha del muro va
+C 0x86D1 su dibujo
+C 0x86D9 por 32
+C 0x86E1 el dibujo de la cinta
+C 0x86E4 32 bytes
+C 0x86E7 entra por la izquierda, antes de lo que se ve
+C 0x86E9 por que ficha del muro va
+C 0x86EC el muro: 56 fichas y un FF
+C 0x86F0 cuantas van
+C 0x86F2 56 menos las que han salido
+C 0x86F6 cada caracter de la barra son dos fichas
+C 0x86FA quita un cuadrito de la barra de arriba
+C 0x86FE par o impar
+C 0x8700 medio o vacio
+C 0x8709 en las dos pantallas
+L 0x8712 no_quedan
+C 0x8712 el dibujo de la cinta
+C 0x8715 el dibujo de la cinta
+C 0x871B el dibujo de la cinta
+C 0x871F quita la ficha del final de la barra
+C 0x8727 un sprite, con sus cuatro bytes
+L 0x872A cuenta_la_ficha
+C 0x872A cuantas fichas faltan para acabar
+C 0x8732 cuantas fichas faltan para acabar
+C 0x8735 con ficha nueva, el boton vuelve a valer
+C 0x8737 si el boton estaba ya apretado
+L 0x873E corta_ficha Copia a E600 la ficha A de la cinta con su mascara, y la quita de la cinta
+C 0x8745 por 2
+C 0x8748 por 16
+C 0x874E por 14
+C 0x8750 cuantos puntos sobran
+C 0x8755 los puntos que sobran, por 3: tres mascaras cada uno
+C 0x875B ocho puntos, dieciseis bytes
+C 0x8765 la ficha cortada y su mascara
+C 0x8769 una ficha toca tres caracteres
+C 0x876B la mascara
+C 0x876D y su contraria
+C 0x8772 una linea de la cinta
+C 0x8775 lo que es ficha
+C 0x8776 la ficha de la cinta
+C 0x8779 la mascara
+C 0x877C dibujo y mascara, por parejas
+C 0x8783 la cinta se queda sin ella
+C 0x8790 lleva la cinta a la VRAM
+L 0x87A3 pega_ficha
+C 0x87A8 por 2
+C 0x87AB por 16
+C 0x87B1 por 14
+C 0x87B4 la primera ficha es la 1
+C 0x87BC la ficha cortada y su mascara
+C 0x87C0 48 bytes: tres caracteres de dos en alto
+C 0x87C3 el hueco
+C 0x87C6 y la ficha
+C 0x87CC la pareja siguiente
+C 0x87D2 lleva la mano a la VRAM
+L 0x87D9 borra_ficha
+C 0x87DE por 2
+C 0x87E1 por 16
+C 0x87E7 por 14
+C 0x87F2 la ficha cortada y su mascara
+C 0x87F8 deja el hueco en blanco
+C 0x87F9 la mascara
+C 0x8805 lleva la mano a la VRAM
+L 0x880C sprite A, cual; D y E, columna y linea; B y C, color y dibujo
+C 0x880F la tabla de los sprites
+C 0x8812 por 4: cuatro bytes cada sprite
+C 0x881B sitio para montar un sprite o un numero
+C 0x881F sitio para montar un sprite o un numero
+C 0x8826 sitio para montar un sprite o un numero
+B 0x8831 ===== EL MARTILLAZO =====
+L 0x8831 golpea A, el hueco
+C 0x8835 donde esta el jugador en la pantalla
+C 0x8839 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x883D hacia donde mira
+C 0x883F cada postura son cuatro caracteres
+C 0x8843 el dibujo de golpear
+C 0x8848 el jugador, golpeando
+C 0x884A un sprite, con sus cuatro bytes
+C 0x884D la linea
+C 0x8851 la columna
+C 0x8852 el martillo, golpeando a la izquierda
+C 0x885A o a la derecha
+C 0x885F verde
+C 0x8861 el martillo
+C 0x8863 un sprite, con sus cuatro bytes
+C 0x8866 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x886C donde esta, de cuarto en cuarto de ficha
+C 0x8871 todo a la izquierda: ron
+C 0x8875 todo a la derecha: ordenar
+C 0x8878 las chispas, un poco mas abajo
+C 0x887A como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8886 las chispas
+C 0x8888 el golpe
+C 0x888A un sprite, con sus cuatro bytes
+C 0x8897 un sprite, con sus cuatro bytes
+C 0x889B el ruido
+C 0x889D un ruido
+L 0x88A3 pide_ron
+C 0x88A6 enciende el letrero de ron
+C 0x88A8 la columna y la linea de un sprite
+C 0x88AD si ha pedido ron
+C 0x88B1 el ruido
+C 0x88B3 un ruido
+L 0x88B9 pide_ordenar
+C 0x88B9 el letrero de ordenar
+C 0x88BC enciende el otro letrero
+C 0x88BE la columna y la linea de un sprite
+C 0x88C1 y de paso baraja el azar
+C 0x88C6 si se esta ordenando la mano: 22h, no
+C 0x88CA el ruido
+C 0x88CC un ruido
+L 0x88D0 tira_la_ficha
+C 0x88D0 mientras golpea, no anda
+C 0x88D2 el turno de andar
+C 0x88E0 a que hueco cae
+C 0x88E3 la ficha que hay encima
+C 0x88EA ahi no hay ninguna
+C 0x88ED se va de la cinta
+C 0x88EF las catorce fichas de la mano
+C 0x88F4 las catorce fichas de la mano
+C 0x88F5 la ficha que se tira
+C 0x88F9 y pasa a la mano, en el sitio de la que habia
+C 0x88FA cuatro caracteres por ficha
+C 0x8902 de la 17 en adelante, los dibujos estan en la otra tabla
+C 0x8904 el registro 6, donde estan los dibujos de los sprites
+L 0x890E ficha_empieza_a_caer
+C 0x8917 hueco por 14
+C 0x891F por ocho, menos una, por dos: por catorce
+C 0x8922 el primero, en la columna 28
+C 0x8925 desde la cinta
+C 0x8927 la ficha que cae: su linea
+C 0x892D un sprite, con sus cuatro bytes
+C 0x8931 de la cinta que se ve
+C 0x8935 corta una ficha de un dibujo
+L 0x893C ficha_que_cae
+C 0x893C la ficha que cae: su linea
+C 0x8941 no hay ninguna
+C 0x8945 ya esta en su sitio
+C 0x8947 la ficha que cae: su linea
+C 0x894B la ficha que cae: su columna
+C 0x894F el sprite de la ficha
+C 0x8951 la columna y la linea de un sprite
+C 0x8954 la ficha que se tira
+C 0x8959 el hueco estaba vacio
+C 0x8962 a que hueco cae
+C 0x8965 el dibujo de la mano
+C 0x8968 la de antes, fuera
+C 0x896B doce turnos de pedazos
+C 0x896D el turno de la ficha que cae
+C 0x8970 a quien le toca, 1 o 2
+C 0x8977 los puntos del jugador 1, sin el cero final
+C 0x897A un punto, diez en la pantalla
+C 0x897B los puntos del jugador 1, sin el cero final
+L 0x8980 punto_para_el_2
+C 0x8980 los del jugador 2
+C 0x8984 los del jugador 2
+L 0x8989 se_rompe_la_de_antes
+C 0x8993 la columna y la linea de un sprite
+L 0x8997 pedazos
+C 0x8997 un dibujo cada dos pasos
+C 0x89A6 el sprite de los pedazos
+C 0x89A8 un sprite, con sus cuatro bytes
+C 0x89AB el turno de la ficha que cae
+C 0x89B0 el turno de la ficha que cae
+L 0x89B4 ficha_en_su_sitio
+C 0x89B4 a que hueco cae
+C 0x89B7 el dibujo de la mano
+C 0x89BA pone la ficha en la mano
+C 0x89BD quita los dos sprites
+C 0x89BF linea D1h: fuera de la pantalla
+C 0x89C2 la columna y la linea de un sprite
+C 0x89C7 la columna y la linea de un sprite
+C 0x89CC la ficha que cae: su linea
+C 0x89CF a quien le toca, 1 o 2
+C 0x89D6 los puntos del jugador 1, sin el cero final
+C 0x89D9 otros diez
+C 0x89DA los puntos del jugador 1, sin el cero final
+L 0x89DF otro_para_el_2
+C 0x89DF los del jugador 2
+C 0x89E3 los del jugador 2
+C 0x89E6 los puntos de un jugador
+L 0x89EA baraja_el_azar
+C 0x89ED el numero al azar
+L 0x89F2 azar
+C 0x89FA una division a mano
+C 0x89FC bit a bit
+L 0x8A0A siguiente_azar El de antes por tres, mas 81h y algo mas
+C 0x8A0A el numero al azar
+C 0x8A10 por tres
+C 0x8A12 mezcla las dos mitades
+C 0x8A18 el numero al azar
+L 0x8A1D donde_esta_el_jugador
+C 0x8A1D donde esta, de cuarto en cuarto de ficha
+C 0x8A21 medias fichas
+C 0x8A24 por ocho
+C 0x8A2A menos una: por siete
+C 0x8A2F dos cuartos son siete puntos
+C 0x8A34 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8A37 un punto mas si mira a la derecha
+C 0x8A3D entre ocho, la columna
+C 0x8A43 y lo que sobra
+C 0x8A46 por donde va el salto, 0 en el suelo
+C 0x8A49 lo que sube el salto
+C 0x8A51 lo que sube, en puntos
+C 0x8A56 filas
+C 0x8A5C la fila 14, menos lo que sube
+C 0x8A60 y la linea exacta
+L 0x8A66 pinta_jugador Con nueve caracteres, para no gastar sprites
+C 0x8A66 sitio para montar al jugador
+C 0x8A69 sitio para montar al jugador
+C 0x8A6C borra el sitio
+C 0x8A6F sitio para montar al jugador
+C 0x8A73 donde esta el jugador en la pantalla
+C 0x8A79 la mitad derecha del jugador
+C 0x8A7F sube los puntos que sobran
+C 0x8A82 las seis posturas
+C 0x8A85 la postura
+C 0x8A93 por 32
+C 0x8AA1 la mitad izquierda
+C 0x8AA7 la mitad derecha va 24 bytes mas alla
+C 0x8AAD y la derecha
+C 0x8AB6 ¿cae justo en un caracter?
+L 0x8ABC corre_el_dibujo Hacia la derecha, los puntos que toque
+C 0x8ABD de un caracter al siguiente
+C 0x8AC1 la del medio
+C 0x8AC5 la de la derecha
+L 0x8AD1 jugador_a_vram
+C 0x8AD4 lo mismo, para el jugador
+C 0x8AE3 sitio para montar al jugador
+C 0x8AE7 nueve caracteres
+C 0x8AEE y en el segundo juego
+C 0x8AF2 sitio para montar al jugador
+C 0x8AFD lo mismo, para el jugador
+C 0x8B1A la casilla donde esta
+C 0x8B21 tres filas de tres
+C 0x8B29 un renglon de la pantalla
+C 0x8B3B un renglon de la pantalla
+C 0x8B4A lo mismo, para el jugador
+C 0x8B53 1000h o 1400h
+C 0x8B56 enseña la pantalla recien pintada
+C 0x8B5B y lo borra de la otra
+C 0x8B5F donde estaba pintado
+C 0x8B62 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8B69 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8B72 tumbado
+L 0x8B76 jugador_de_pie
+C 0x8B76 donde esta, de cuarto en cuarto de ficha
+C 0x8B7A por donde va el salto, 0 en el suelo
+C 0x8B7D al saltar tambien mueve los pies
+C 0x8B83 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8B91 uno de los cuatro pasos
+L 0x8B93 sprites_del_jugador
+C 0x8B94 negro: lo oscuro del jugador
+C 0x8B97 el sprite del jugador
+C 0x8B9A un sprite, con sus cuatro bytes
+C 0x8B9E como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8BA6 el martillo, diez lineas por encima
+C 0x8BA9 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8BAE y a un lado
+C 0x8BB4 o al otro
+C 0x8BB7 y el del martillo
+C 0x8BB9 verde
+C 0x8BBB el martillo
+C 0x8BBD un sprite, con sus cuatro bytes
+L 0x8BC0 quita_el_golpe
+C 0x8BC5 la columna y la linea de un sprite
+C 0x8BCA la columna y la linea de un sprite
+L 0x8BCE borra_jugador Tres filas de tres
+C 0x8BCE donde estaba pintado
+C 0x8BD4 el caracter en blanco
+C 0x8BD9 donde estaba pintado
+C 0x8BDC un renglon de la pantalla
+C 0x8BE8 donde estaba pintado
+B 0x8C1A ===== EL JUGADOR =====
+L 0x8C1A anda
+C 0x8C1A como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8C1F tumbado, no
+C 0x8C22 por donde va el salto, 0 en el suelo
+C 0x8C26 ni saltando
+C 0x8C27 a quien le toca, 1 o 2
+C 0x8C2A el joystick
+C 0x8C30 o los cursores
+C 0x8C36 donde esta, de cuarto en cuarto de ficha
+C 0x8C3B sin palanca, sigue hasta estar justo encima de un hueco
+C 0x8C3E como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+L 0x8C47 mira_la_palanca
+L 0x8C4B a_la_derecha
+C 0x8C4B como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8C51 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8C54 si miraba al otro lado, solo se vuelve
+C 0x8C58 donde esta, de cuarto en cuarto de ficha
+C 0x8C5B un cuarto de ficha
+C 0x8C5C el tope
+C 0x8C62 el ruido de andar
+C 0x8C64 un ruido
+L 0x8C6A a_la_izquierda_o_salto
+L 0x8C70 a_la_izquierda
+C 0x8C70 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8C76 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x8C79 si miraba al otro lado, solo se vuelve
+C 0x8C7D donde esta, de cuarto en cuarto de ficha
+C 0x8C87 el ruido de andar
+C 0x8C89 un ruido
+L 0x8C91 salta Con la palanca hacia arriba
+C 0x8C93 por donde va el salto, 0 en el suelo
+C 0x8C96 donde esta, de cuarto en cuarto de ficha
+C 0x8C9B el ruido
+C 0x8C9D un ruido
+L 0x8CA1 deja_al_jugador
+C 0x8CA1 por donde va el salto, 0 en el suelo
+C 0x8CA6 donde esta, de cuarto en cuarto de ficha
+C 0x8CAA por donde va el salto, 0 en el suelo
+C 0x8CAF si el boton estaba ya apretado
+C 0x8CB2 pinta al jugador
+L 0x8CB6 se_da_la_vuelta
+C 0x8CB8 el turno de andar
+C 0x8CBD si el boton estaba ya apretado
+L 0x8CC0 quieto
+C 0x8CC0 pinta al jugador
+L 0x8CC4 sigue_el_salto
+C 0x8CC4 por donde va el salto, 0 en el suelo
+C 0x8CCA dieciseis pasos
+C 0x8CD1 donde esta, de cuarto en cuarto de ficha
+C 0x8CD6 por donde va el salto, 0 en el suelo
+C 0x8CD9 pinta al jugador
+L 0x8CDD ordena_la_mano
+C 0x8CDD si se esta ordenando la mano: 22h, no
+C 0x8CE2 ya habia empezado
+C 0x8CE4 guarda la mano
+C 0x8CE7 el dibujo de la mano de antes
+C 0x8CEF el dibujo de la mano
+C 0x8CF2 el dibujo de la mano
+C 0x8CF8 el dibujo de la mano
+C 0x8CFC las catorce fichas de la mano
+C 0x8CFF las catorce fichas de la mano
+C 0x8D05 y la vacia
+C 0x8D0B si se esta ordenando la mano: 22h, no
+C 0x8D0E el primer hueco
+C 0x8D10 que ficha se esta ordenando
+C 0x8D13 lleva la mano a la VRAM
+C 0x8D16 lleva la mano de antes a la VRAM
+L 0x8D1A busca_la_siguiente La mas baja de las que quedan
+C 0x8D1A si se esta ordenando la mano: 22h, no
+C 0x8D20 la mano de antes de ordenarla
+C 0x8D23 la mano de antes de ordenarla
+C 0x8D2A las catorce
+C 0x8D2E de esa no hay mas
+C 0x8D30 si se esta ordenando la mano: 22h, no
+C 0x8D37 el letrero de ordenar, apagado
+C 0x8D3A se acabo: apaga el letrero
+C 0x8D3C la columna y la linea de un sprite
+L 0x8D40 cambia_de_sitio
+C 0x8D43 las catorce fichas de la mano
+C 0x8D46 que ficha se esta ordenando
+C 0x8D4B las catorce fichas de la mano
+C 0x8D4D de que hueco sale
+C 0x8D4E E3F0 mas 16 es E400: su dibujo
+C 0x8D53 la corta de la mano de antes
+C 0x8D56 lleva la mano de antes a la VRAM
+C 0x8D5F por siete, igual que antes
+C 0x8D61 por siete
+C 0x8D62 cuanto sobra del caracter, de dos en dos puntos
+C 0x8D65 que ficha se esta ordenando
+C 0x8D73 la ficha cortada y su mascara
+C 0x8D78 caen igual: no hay que moverla
+C 0x8D7E dos puntos por cada paso
+C 0x8D82 en cada una de las dieciseis lineas
+C 0x8D83 hacia la derecha
+C 0x8D8F la mascara se rellena con unos
+C 0x8DAE en cada una de las dieciseis lineas
+C 0x8DAF hacia la izquierda
+C 0x8DCD la linea siguiente
+L 0x8DD2 y_la_pone
+C 0x8DD2 que ficha se esta ordenando
+C 0x8DD6 que ficha se esta ordenando
+C 0x8DDA el dibujo de la mano
+C 0x8DDD pone la ficha en la mano
+B 0x8DE1 ===== LOS DADOS =====
+L 0x8DE1 mueve_los_que_ruedan
+C 0x8DE1 los dados que ruedan
+C 0x8DE7 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8DEF no hay
+C 0x8DF3 parado en el suelo
+C 0x8DFE baja
+C 0x8E01 el dado: linea, o paso del bote
+C 0x8E07 segun los dos bits, sube o baja
+C 0x8E0A o sube, si ha rebotado en el jugador
+C 0x8E0D el dado: linea, o paso del bote
+C 0x8E10 el dado: linea, o paso del bote
+C 0x8E13 el dado: linea, o paso del bote
+L 0x8E16 de_lado
+C 0x8E1C el dado: columna
+C 0x8E1F el dado: columna
+C 0x8E26 el dado: columna
+C 0x8E29 el dado: columna
+C 0x8E2C el dado: columna
+C 0x8E2F el dado: columna
+L 0x8E34 parado Un rato, y sale hacia uno de los lados
+C 0x8E34 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8E37 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8E3D el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8E43 un numero al azar, de 0 a C-1
+C 0x8E4A el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x8E4E pinta_el_dado
+C 0x8E4E dibuja un dado
+C 0x8E51 el dado: columna
+C 0x8E54 el dado: linea, o paso del bote
+L 0x8E57 sprite_del_dado
+C 0x8E58 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8E5B cuatro posturas del dado
+C 0x8E64 los sprites 8 y 9
+C 0x8E69 un sprite, con sus cuatro bytes
+L 0x8E78 dibuja_dado La parte blanca, con caracteres; los puntos van en un sprite
+C 0x8E78 guarda que dado es
+C 0x8E7B borra el sitio
+C 0x8E7E sitio para montar un dado
+C 0x8E84 sitio para montar un dado
+C 0x8E88 el dado: linea, o paso del bote
+C 0x8E8D en que linea del caracter
+C 0x8E92 cuantos puntos baja dentro del caracter
+C 0x8E95 sitio para montar un dado
+C 0x8EA5 el dado: columna
+C 0x8EAA y en que punto
+C 0x8EAC cuantos caracteres ocupa de ancho
+C 0x8EB4 lo corre a la derecha
+L 0x8EC3 dado_a_vram
+C 0x8EC3 sitio para montar un dado
+C 0x8EC6 caracteres D8h en adelante: cuatro por dado
+C 0x8ECF por 32
+C 0x8EDA guarda que dado es
+C 0x8EDE 32 bytes
+C 0x8EE5 en el segundo juego
+C 0x8EE7 sitio para montar un dado
+C 0x8EEA 32 bytes
+C 0x8EF0 el dado
+C 0x8EF2 su columna, en caracteres
+C 0x8EF8 la columna
+C 0x8EFE el dado: linea, o paso del bote
+C 0x8F04 y la fila
+C 0x8F0D HL + 32 x E + D: la casilla
+C 0x8F1A sitio para montar un sprite o un numero
+C 0x8F1D el de abajo
+C 0x8F1E sitio para montar un sprite o un numero
+C 0x8F22 sitio para montar un sprite o un numero
+C 0x8F26 sitio para montar un sprite o un numero
+C 0x8F29 cuantos caracteres ocupa de ancho
+C 0x8F2C ¿ocupa un caracter o dos de ancho?
+C 0x8F32 cuantos caracteres ocupa de ancho
+C 0x8F35 sitio para montar un sprite o un numero
+C 0x8F3B cuantos caracteres ocupa de ancho
+C 0x8F44 un renglon de la pantalla
+C 0x8F48 cuantos puntos baja dentro del caracter
+C 0x8F4B ¿y de alto?
+C 0x8F4F sitio para montar un sprite o un numero
+C 0x8F55 cuantos caracteres ocupa de ancho
+L 0x8F5E segunda_pantalla
+C 0x8F5E la segunda pantalla
+C 0x8F62 sitio para montar un sprite o un numero
+C 0x8F68 cuantos caracteres ocupa de ancho
+C 0x8F71 cuantos puntos baja dentro del caracter
+C 0x8F78 un renglon de la pantalla
+C 0x8F7C sitio para montar un sprite o un numero
+C 0x8F82 cuantos caracteres ocupa de ancho
+C 0x8F8A el dado
+L 0x8F8D borra_los_que_ruedan
+C 0x8F8F los dados que ruedan
+C 0x8F94 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x8F98 no hay
+C 0x8F9B el dado: columna
+C 0x8FA3 uno o dos caracteres
+C 0x8FA9 cuantos caracteres ocupa de ancho
+C 0x8FB2 el dado: linea, o paso del bote
+C 0x8FBA cuantos puntos baja dentro del caracter
+C 0x8FC6 HL + 32 x E + D: la casilla
+C 0x8FC9 dos en blanco
+C 0x8FCC sitio para montar un sprite o un numero
+C 0x8FD0 sitio para montar un sprite o un numero
+C 0x8FD6 cuantos caracteres ocupa de ancho
+C 0x8FDF la fila de abajo
+C 0x8FE3 cuantos puntos baja dentro del caracter
+C 0x8FEA sitio para montar un sprite o un numero
+C 0x8FF0 cuantos caracteres ocupa de ancho
+C 0x8FF9 la segunda pantalla
+C 0x8FFD sitio para montar un sprite o un numero
+C 0x9003 cuantos caracteres ocupa de ancho
+C 0x900C cuantos puntos baja dentro del caracter
+C 0x9013 un renglon de la pantalla
+C 0x9017 sitio para montar un sprite o un numero
+C 0x901D cuantos caracteres ocupa de ancho
+C 0x9029 el otro dado
+L 0x9030 borra_los_que_botan
+C 0x9032 los dados que botan
+C 0x9037 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x903B no hay
+C 0x903E el dado: columna
+C 0x9046 uno o dos caracteres
+C 0x904C cuantos caracteres ocupa de ancho
+C 0x9058 el dado: linea, o paso del bote
+C 0x905D su altura
+C 0x9064 cuantos puntos baja dentro del caracter
+C 0x9070 HL + 32 x E + D: la casilla
+C 0x9073 dos en blanco
+C 0x9076 sitio para montar un sprite o un numero
+C 0x907A sitio para montar un sprite o un numero
+C 0x9080 cuantos caracteres ocupa de ancho
+C 0x9089 un renglon de la pantalla
+C 0x908D cuantos puntos baja dentro del caracter
+C 0x9094 sitio para montar un sprite o un numero
+C 0x90A0 la segunda pantalla
+C 0x90A4 sitio para montar un sprite o un numero
+C 0x90AA cuantos caracteres ocupa de ancho
+C 0x90B3 cuantos puntos baja dentro del caracter
+C 0x90BA un renglon de la pantalla
+C 0x90BE sitio para montar un sprite o un numero
+C 0x90C4 cuantos caracteres ocupa de ancho
+C 0x90D0 el otro dado
+L 0x90D7 los_que_ruedan
+C 0x90D7 cuantos hay
+C 0x90DA cuantos dados que ruedan puede haber
+C 0x90DD cuantos hay
+C 0x90E0 ya hay bastantes
+C 0x90E2 uno de cada 128 turnos
+C 0x90E4 un numero al azar, de 0 a C-1
+C 0x90ED los dados que ruedan, uno antes
+C 0x90F2 los dos ocupados
+C 0x90FA el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9100 en cualquier columna par
+C 0x9102 un numero al azar, de 0 a C-1
+C 0x910B el dado: columna
+C 0x910E arriba
+C 0x9112 cayendo
+L 0x9117 mueve_y_quita
+C 0x9117 borra los dados que ruedan
+C 0x911A borra los dados que ruedan
+C 0x911D los dados que ruedan
+C 0x9121 cuantos hay
+C 0x9126 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x912D el dado: linea, o paso del bote
+C 0x9130 ¿se ha ido por arriba?
+C 0x9134 el dado: columna
+C 0x9137 ¿por la izquierda?
+C 0x913B ¿por la derecha?
+L 0x913F se_va_un_dado
+C 0x913F el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x9144 llega_al_suelo
+C 0x9144 el dado: linea, o paso del bote
+C 0x914B el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9150 ya rodaba
+C 0x9152 se queda en el suelo
+C 0x9156 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x915A 29 turnos
+C 0x915E el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x9162 el_siguiente_dado
+C 0x9166 tres bytes por dado
+L 0x9172 mueve_los_que_botan
+C 0x9172 los dados que botan
+C 0x917B el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9181 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9186 dos puntos
+C 0x9189 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x918F un paso mas del bote
+C 0x9192 el dado: columna
+C 0x9196 el dado: columna
+L 0x919B hacia_la_izquierda
+C 0x919B el dado: linea, o paso del bote
+C 0x919E el dado: columna
+C 0x91A2 el dado: columna
+L 0x91A5 su_altura
+C 0x91A5 el dado: linea, o paso del bote
+C 0x91A8 treinta y dos pasos
+C 0x91AA el dado: linea, o paso del bote
+C 0x91AD guarda que dado es
+C 0x91B2 el dado: linea, o paso del bote
+C 0x91B8 el dado: columna
+C 0x91BB un dado de paso, para pintarlo
+C 0x91BF el dado: columna
+C 0x91C3 el dado: linea, o paso del bote
+C 0x91C6 dibuja un dado
+C 0x91C9 el dado: columna
+C 0x91CC el dado: linea, o paso del bote
+C 0x91CF el dado
+L 0x91D1 su_sprite
+C 0x91D1 el dado: linea, o paso del bote
+C 0x91D4 cuatro posturas, una cada dos pasos
+C 0x91DB los sprites 6 y 7
+C 0x91E1 un sprite, con sus cuatro bytes
+L 0x91F2 los_que_botan
+C 0x91F2 cuantos hay
+C 0x91F5 cuantos dados que botan puede haber
+C 0x91F8 cuantos hay
+C 0x91FB ya hay bastantes
+C 0x91FD uno de cada 64 turnos
+C 0x91FF un numero al azar, de 0 a C-1
+C 0x9208 los dados que botan, uno antes
+C 0x920D los dos ocupados
+C 0x9215 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x921D un numero al azar, de 0 a C-1
+C 0x9220 a que altura del bote entra
+C 0x9223 por la izquierda
+C 0x922B o por la derecha
+C 0x922F el dado: columna
+C 0x9232 el dado: linea, o paso del bote
+C 0x9235 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x9239 mueve_y_quita_los_que_botan
+C 0x9239 borra los dados que botan
+C 0x923C borra los dados que botan
+C 0x923F los dados que botan
+C 0x9243 cuantos hay
+C 0x9248 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x924F el dado: columna
+C 0x9252 ¿ha llegado al borde?
+C 0x9259 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9262 tres bytes por dado
+L 0x928A pantalla_del_juego_nueva
+C 0x928A los registros del video, uno a uno
+C 0x929E lo mismo, para el jugador
+C 0x92A9 no lo lee nadie
+C 0x92B4 que juego de dibujos se ve, el par o el impar
+C 0x92CC las primeras 17 fichas
+C 0x92CF fila 0, columna 0
+C 0x92D8 los sprites
+C 0x92DB fila 17, columna 0
+C 0x92E4 las otras 17 fichas, y otra vez los sprites
+C 0x92E7 en los colores de los caracteres
+C 0x92F0 los caracteres, en los dos juegos
+C 0x9308 los colores
+C 0x930B 32 bytes
+C 0x9317 las dos pantallas, en blanco
+C 0x932E pinta los letreros
+C 0x9338 pinta los letreros
+C 0x933B esconde los sprites
+C 0x9341 los sprites fijos
+C 0x9344 32 bytes
+C 0x934A el dibujo de la cinta
+C 0x934D el dibujo de la cinta
+C 0x9353 el dibujo de la cinta
+C 0x9357 lleva la mano de antes a la VRAM
+C 0x935A lleva la mano a la VRAM
+C 0x935D lleva la cinta a la VRAM
+C 0x9360 las fichas de la cinta, de izquierda a derecha
+C 0x9363 las fichas de la cinta, de izquierda a derecha
+C 0x9369 las fichas de la cinta, de izquierda a derecha
+C 0x936D las catorce fichas de la mano
+C 0x9370 las catorce fichas de la mano
+C 0x9376 las catorce fichas de la mano
+C 0x937A enciende la pantalla
+L 0x9381 mueve_sprite
+C 0x9387 por 4: cuatro bytes cada sprite
+C 0x9390 sitio para montar un sprite o un numero
+C 0x9394 el dibujo y el color no cambian
+C 0x9397 sitio para montar un sprite o un numero
+L 0x93A2 casilla
+C 0x93A6 por 32
+C 0x93B7 y la columna
+L 0x93BB letreros Columna, fila y caracteres hasta FF; otro FF, fin
+C 0x93C0 un FF donde tocaba la columna: fin
+C 0x93C1 columna
+C 0x93C6 fila
+C 0x93CC HL + 32 x E + D: la casilla
+C 0x93DC cuenta los caracteres
+L 0x93EB reparte_el_muro
+C 0x93EB cuantas quedan de cada clase
+C 0x93EE cuantas quedan de cada clase
+C 0x93F4 cuatro de cada
+C 0x93F8 el muro: 56 fichas y un FF
+C 0x93FC 56 fichas de las 136
+C 0x9400 un numero al azar, de 0 a C-1
+C 0x9403 cuantas quedan de cada clase
+C 0x940A para saber si es cero sin gastar otro registro
+C 0x940B cuantas quedan de cada clase
+C 0x940C de esa ya no quedan
+C 0x940E una menos
+C 0x941A el muro: 56 fichas y un FF
+C 0x941D por que ficha del muro va
+L 0x9421 esconde_sprites
+C 0x9427 la columna y la linea de un sprite
+B 0x9431 ===== LOS GOLPES =====
+L 0x9431 choques
+C 0x9431 donde esta el jugador en la pantalla
+C 0x9435 los dados que ruedan
+C 0x9439 los cuatro dados
+C 0x943B los que botan: once puntos de lado
+C 0x9442 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9445 los que ruedan: trece
+C 0x944B y si aun caen, siete
+L 0x944D mira_de_lado
+C 0x944D el dado: columna
+C 0x9458 lo mismo de alto
+C 0x945F el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x946A mira_de_alto
+C 0x946E el dado: linea, o paso del bote
+C 0x9476 la altura del bote
+C 0x947C el dado: linea, o paso del bote
+L 0x947F compara_altura
+C 0x9487 le da
+L 0x9489 el_dado_siguiente
+C 0x948D tres bytes por dado
+L 0x9494 le_da
+C 0x9494 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x9499 ya esta en el suelo
+C 0x949F es de los que botan
+C 0x94A1 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x94A8 le cae encima
+C 0x94AB de que lado le ha caido
+C 0x94AF el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x94B3 el dado sale hacia la izquierda
+C 0x94B9 o hacia la derecha
+C 0x94BB subiendo
+C 0x94BD el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x94C2 le_da_rodando
+C 0x94C2 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x94CB se vuelve hacia el dado
+C 0x94CE como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x94D4 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x94D7 saltando
+C 0x94D9 por donde va el salto, 0 en el suelo
+C 0x94DF o de pie
+C 0x94E1 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x94E7 sigue hacia el mismo lado
+C 0x94EF el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+L 0x94F4 le_da_botando
+C 0x94F4 el dado: linea, o paso del bote
+C 0x94F7 el dado rebota
+C 0x94F9 al paso de enfrente: si bajaba, sube
+C 0x94FA el dado: linea, o paso del bote
+C 0x9500 el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x950F el dado: bit 7, hay; 6, parado; 2, hacia la izquierda; 0 y 1, como se mueve
+C 0x9514 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x9517 mira hacia el dado
+C 0x951B como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+L 0x9520 pierde_el_martillo C, que golpe; D, donde
+C 0x9520 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x9524 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x952C el lado, al bit 7
+C 0x952E el martillo que vuela: la vuelta que da, y hacia donde
+C 0x9532 donde lo ha perdido
+C 0x9535 el martillo que vuela: su columna
+L 0x9538 cae
+C 0x9538 pinta al jugador
+C 0x953C el ruido
+C 0x953E un ruido
+L 0x9543 vuela_el_martillo Dos puntos cada vez, por un lado de la pantalla y de vuelta por el otro
+C 0x9543 el martillo que vuela: la vuelta que da, y hacia donde
+C 0x954B ocho posturas
+C 0x954D el martillo que vuela: la vuelta que da, y hacia donde
+C 0x9550 el martillo que vuela: su columna
+C 0x9555 el martillo que vuela: su columna
+C 0x955E el martillo que vuela: la vuelta que da, y hacia donde
+C 0x9561 el martillo que vuela: su columna
+C 0x9566 el martillo que vuela: su columna
+L 0x9569 pinta_el_martillo
+C 0x9569 el martillo que vuela: su columna
+C 0x956D el martillo que vuela: la vuelta que da, y hacia donde
+C 0x9582 verde
+C 0x9586 un sprite, con sus cuatro bytes
+L 0x958A sigue_el_martillo
+C 0x958C como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x9591 lo tiene en la mano
+C 0x9597 donde lo ha perdido
+C 0x959B el martillo que vuela: su columna
+C 0x959F ha llegado
+C 0x95A6 a quien le toca, 1 o 2
+C 0x95A9 los martillos del jugador 1
+C 0x95B0 los del jugador 2
+L 0x95B3 un_martillo_menos Al salir por el borde
+C 0x95B3 los del jugador 2
+C 0x95B6 los del jugador 2
+C 0x95B9 a quien le toca, 1 o 2
+C 0x95BC los martillos que quedan
+C 0x95C1 si ha cantado ron sin tenerlo
+L 0x95C9 era_el_ultimo
+C 0x95CE la columna y la linea de un sprite
+L 0x95D4 recoge_el_martillo Se levanta
+C 0x95D4 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x95D9 como esta: bit 0, hacia donde mira; bits 1 a 3, que golpe ha recibido
+C 0x95DD el ruido
+C 0x95DF un ruido
+C 0x95E3 pinta al jugador
+B 0x95F1 ===== LOS NUMEROS =====
+L 0x95F1 numero HL, el numero; A, cuantas cifras; D y E, donde
+C 0x95F5 sitio para montar un sprite o un numero
+C 0x9607 de diez mil en diez mil
+C 0x960C una resta mas, una cifra mas
+C 0x9612 la ultima sobraba
+L 0x961A miles
+C 0x9621 de mil en mil
+L 0x962D centenas
+C 0x9634 de cien en cien
+L 0x9640 decenas
+C 0x9647 de diez en diez
+L 0x9653 unidades
+C 0x9653 el caracter del cero
+C 0x965F en las dos pantallas
+C 0x9662 HL + 32 x E + D: la casilla
+C 0x9665 sitio para montar un sprite o un numero
+C 0x9671 HL + 32 x E + D: la casilla
+C 0x9674 sitio para montar un sprite o un numero
+L 0x967F puntos A, de que jugador
+C 0x967F los puntos del jugador 1, sin el cero final
+C 0x9682 columna 3, fila 1
+C 0x9689 los del jugador 2
+C 0x968C o columna 24
+C 0x9691 un numero en la pantalla
+L 0x9695 martillos
+C 0x9695 los martillos del jugador 1
+C 0x969F los del jugador 2
+C 0x96A2 en el mismo sitio: solo se ve el del que juega
+C 0x96A9 un numero en la pantalla
+C 0x96B2 y el dibujito
+C 0x96B4 un sprite, con sus cuatro bytes
+B 0xA5F7 ===== CUANTO VALE LA MANO =====
+L 0xA5F7 ordena B fichas desde IX, de menor a mayor
+C 0xA5F8 el principio de la mano
+C 0xA5FC el principio de la mano
+C 0xA600 la primera del grupo
+C 0xA607 las cambia
+C 0xA608 la primera del grupo
+C 0xA60D con todas las que siguen
+C 0xA612 y la siguiente
+C 0xA614 otra vez desde el principio
+L 0xA618 busca_parejas Por cada pareja, una copia de la mano con la pareja delante y las otras doce detras
+C 0xA618 las copias de la mano: siete de catorce fichas
+C 0xA61B las copias de la mano
+C 0xA61E "*": vacio
+C 0xA625 las copias de la mano: siete de catorce fichas
+C 0xA628 las catorce fichas de la mano
+C 0xA62C trece
+C 0xA62E la primera del grupo
+C 0xA631 la segunda
+C 0xA63C se acabaron
+C 0xA63E de tres iguales no saca dos parejas
+L 0xA648 copia_con_la_pareja
+C 0xA649 la primera del grupo
+C 0xA64C la pareja, delante
+C 0xA64E la segunda
+C 0xA65A cuantas hay delante
+C 0xA65B ninguna
+C 0xA65E el principio de la mano
+C 0xA664 las de delante
+C 0xA668 ninguna detras
+C 0xA66A el principio de la mano
+C 0xA66E se salta la pareja
+C 0xA66F y las de detras
+C 0xA677 se salta la otra de la pareja
+L 0xA679 cuenta_la_mano Devuelve en A lo que vale, o cero
+C 0xA679 lo que da cada pareja: cuatro bytes de jugadas y lo que vale
+C 0xA67C lo que da cada pareja: cuatro bytes de jugadas y lo que vale
+C 0xA67F lo que da cada pareja: cuatro bytes de jugadas y lo que vale
+C 0xA686 las catorce fichas de la mano
+C 0xA68C ordena las fichas
+C 0xA68F la ultima
+C 0xA694 falta alguna
+C 0xA69C las copias de la mano, detras de la pareja
+C 0xA6A0 cinco bytes por pareja: cuatro de jugadas y lo que vale
+L 0xA6A4 una_pareja
+C 0xA6A4 la pareja
+C 0xA6A9 ya no hay mas
+C 0xA6AC con trios
+C 0xA6AF lo que vale
+C 0xA6B6 con escaleras y trios
+C 0xA6B9 lo que vale
+C 0xA6C0 o los trece huerfanos
+L 0xA6C5 y_lo_que_se_suma
+C 0xA6C8 la copia siguiente
+L 0xA6D5 a_mostrarlo
+L 0xA6D9 con_trios
+C 0xA6DC la septima pareja: siete parejas, 3
+C 0xA6DF lo que vale
+C 0xA6E2 lo que vale
+C 0xA6E5 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xA6E9 el principio de la mano
+C 0xA6EB las siete parejas solo pueden sumar honores o extremos
+L 0xA6EE cuatro_trios
+C 0xA6F2 el principio de la mano
+C 0xA6F4 la primera del grupo
+C 0xA6F9 ya no quedan sin marcar
+C 0xA6FB la segunda
+C 0xA700 la tercera
+L 0xA70C un_trio
+C 0xA70C la primera del grupo
+C 0xA710 la segunda
+C 0xA714 la tercera
+C 0xA718 otra vez desde el principio
+C 0xA71B los cuatro
+C 0xA71E las doce que quedan
+C 0xA720 los marcados, al final
+L 0xA726 tres_trios_y_escalera
+C 0xA729 no llega a tres trios
+C 0xA72C otra vez desde el principio
+C 0xA72E el principio de la mano
+C 0xA730 la primera del grupo
+C 0xA733 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xA736 ¿puede empezar una escalera?
+C 0xA73B la primera del grupo
+C 0xA73F la segunda
+C 0xA746 la tercera
+C 0xA749 las tres que quedan no son escalera: nada
+C 0xA74C otra vez desde el principio
+C 0xA74E la primera del grupo
+C 0xA751 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xA754 ¿puede empezar una escalera?
+C 0xA759 la primera del grupo
+C 0xA75D la segunda
+C 0xA761 la tercera
+C 0xA765 lo que vale
+C 0xA768 tres trios sin robar, 2
+C 0xA76B trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xA771 son_cuatro_trios
+C 0xA771 lo que vale
+C 0xA774 cuatro trios, 10
+C 0xA776 lo que vale
+C 0xA779 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xA77D jugadas_de_trios
+C 0xA77D por no robar, 1
+C 0xA780 el principio de la mano
+C 0xA782 las doce que quedan
+C 0xA784 ordena las fichas
+C 0xA789 la primera del grupo
+L 0xA78F busca_tres_seguidos
+L 0xA799 tres_seguidos
+C 0xA799 la primera del grupo
+C 0xA79D la primera del grupo siguiente
+C 0xA7A3 la primera del tercero
+C 0xA7A9 la primera del grupo
+L 0xA7B3 del_mismo_palo
+C 0xA7B9 ¿puede empezar una escalera?
+C 0xA7BB pasa de un palo a otro
+C 0xA7BE lo que vale
+C 0xA7C1 tres trios seguidos, 2
+C 0xA7C4 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+C 0xA7C8 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xA7CC con cuatro trios, se queda asi
+C 0xA7CE otra vez desde el principio
+C 0xA7D0 el principio de la mano
+C 0xA7D2 la pareja
+C 0xA7D5 la pareja tiene que ser de 1 a 9
+C 0xA7DA ¿un nueve?
+C 0xA7E0 la primera del grupo
+C 0xA7E3 el numero de la ficha dentro de su palo, de 0 a 8
+L 0xA7F7 son_tres_escaleras Tambien valen como tres escaleras iguales, y le conviene mas
+C 0xA7F7 la primera del grupo
+C 0xA7FA sin las marcas
+C 0xA800 la primera del grupo
+C 0xA803 la primera del grupo siguiente
+C 0xA806 la primera del tercero
+C 0xA80E lo que vale
+C 0xA811 ya no son tres trios
+C 0xA815 sino cuatro escaleras
+L 0xA819 mismo_trio_en_los_tres_palos
+C 0xA819 otra vez desde el principio
+C 0xA81B el principio de la mano
+C 0xA821 la primera del grupo
+C 0xA827 la primera del grupo
+C 0xA82A de caracteres
+C 0xA82E al grupo siguiente
+C 0xA836 la misma, en circulos
+C 0xA838 la primera del grupo siguiente
+C 0xA83D al grupo siguiente
+C 0xA84E y en bambues
+C 0xA850 la primera del tercero
+C 0xA855 al grupo siguiente
+L 0xA85C trios_de_tres_palos
+C 0xA85C lo que vale
+C 0xA85F 2
+C 0xA862 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xA866 tres_dragones
+C 0xA866 otra vez desde el principio
+C 0xA868 el principio de la mano
+C 0xA86C la primera del grupo
+C 0xA87B la primera del grupo
+C 0xA883 la primera del grupo siguiente
+C 0xA889 la primera del tercero
+C 0xA88E lo que vale
+C 0xA891 los tres dragones, 10
+C 0xA893 lo que vale
+C 0xA896 las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xA89A solo_con_cuatro_trios
+C 0xA89A cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xA8A1 todo_honores
+C 0xA8A1 otra vez desde el principio
+C 0xA8A3 el principio de la mano
+C 0xA8A5 la primera del grupo
+C 0xA8A8 sin las marcas
+C 0xA8AA ¿un honor?
+C 0xA8AE la pareja
+C 0xA8B1 ¿un honor?
+C 0xA8B5 lo que vale
+C 0xA8B8 todo honores, 10
+C 0xA8BA lo que vale
+C 0xA8BD las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xA8C4 todo_unos_y_nueves
+C 0xA8C4 otra vez desde el principio
+C 0xA8C6 el principio de la mano
+C 0xA8CC trece
+C 0xA8CE la primera del grupo
+C 0xA8D1 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xA8D6 ¿un nueve?
+C 0xA8DA una de en medio: nada
+C 0xA8DD un honor
+C 0xA8E7 lo que vale
+C 0xA8EA lo que vale
+C 0xA8ED con honores, 2
+L 0xA8F4 sin_honores
+C 0xA8F4 lo que vale
+C 0xA8F7 sin ellos, 10
+C 0xA8F9 lo que vale
+C 0xA8FC las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xA900 quita_las_marcas
+C 0xA900 otra vez desde el principio
+C 0xA902 el principio de la mano
+C 0xA905 las doce que quedan
+L 0xA90F con_escaleras D cuenta los trios y E las escaleras
+C 0xA913 las doce que quedan
+C 0xA917 la primera del grupo
+C 0xA91A la segunda
+C 0xA91F la tercera
+C 0xA924 la primera del grupo
+C 0xA928 la segunda
+C 0xA92C la tercera
+C 0xA932 las marcadas, al final
+C 0xA938 ya estan los cuatro grupos
+L 0xA93E una_escalera
+C 0xA93E el principio de la mano
+C 0xA941 la primera del grupo
+C 0xA944 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xA947 ¿puede empezar una escalera?
+C 0xA949 no puede empezar ninguna
+C 0xA94C la primera del grupo
+C 0xA94F la primera del grupo
+C 0xA959 busca la siguiente
+C 0xA964 y la otra
+C 0xA96B ordena las fichas
+L 0xA977 mano_completa
+C 0xA977 por no robar, 1
+C 0xA97F cuatro escaleras, 1
+C 0xA982 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xA986 escalera_en_los_tres_palos
+C 0xA986 el principio de la mano
+C 0xA991 la primera del grupo
+C 0xA997 la primera del grupo
+C 0xA99C de bambues
+C 0xA99E al grupo siguiente
+C 0xA9A6 la misma, en circulos
+C 0xA9A8 la primera del grupo siguiente
+C 0xA9AD al grupo siguiente
+C 0xA9BE y en caracteres
+C 0xA9C0 la primera del tercero
+C 0xA9C5 al grupo siguiente
+L 0xA9CC hay_escalera_en_los_tres
+C 0xA9CC lo que vale
+C 0xA9CF 2
+C 0xA9D2 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xA9D8 grupo_siguiente
+L 0xA9E0 numero_de_su_palo
+C 0xA9E0 sin las marcas
+C 0xA9EC los honores dan 9 o mas
+L 0xA9EF del_uno_al_nueve
+C 0xA9EF otra vez desde el principio
+C 0xA9F1 el principio de la mano
+C 0xA9FA la primera del grupo
+C 0xAA0B la que empieza en 7
+C 0xAA0D la primera del grupo
+C 0xAA13 al grupo siguiente
+C 0xAA1A la que empieza en 4
+C 0xAA1C la primera del grupo siguiente
+C 0xAA21 la primera del grupo siguiente
+C 0xAA24 al grupo siguiente
+C 0xAA2B y la que empieza en 1
+C 0xAA2D la primera del tercero
+C 0xAA32 la primera del tercero
+C 0xAA35 al grupo siguiente
+L 0xAA3C hay_del_uno_al_nueve
+C 0xAA3C lo que vale
+C 0xAA3F 2
+C 0xAA42 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xAA46 dos_veces_dos_iguales
+C 0xAA46 otra vez desde el principio
+C 0xAA48 el principio de la mano
+C 0xAA4F la primera del grupo
+C 0xAA52 la primera del grupo siguiente
+C 0xAA57 la primera del tercero
+C 0xAA5A la primera del cuarto
+C 0xAA5F la pareja
+C 0xAA62 la pareja, de circulos
+C 0xAA66 y de las tres primeras
+C 0xAA6D la primera del tercero
+C 0xAA74 la primera del grupo
+L 0xAA79 si_que_hay
+C 0xAA79 lo que vale
+C 0xAA7C lo que vale
+C 0xAA7F lo que vale
+C 0xAA82 3
+L 0xAA88 la_gran_rueda Del 2 al 8 de circulos, dos de cada
+C 0xAA88 lo que vale
+C 0xAA8B 10 en total
+C 0xAA8D lo que vale
+C 0xAA90 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+C 0xAA94 las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xAA9A dos_escaleras_iguales
+C 0xAA9A otra vez desde el principio
+C 0xAA9C el principio de la mano
+C 0xAAA5 la primera del grupo
+C 0xAAAB la primera del grupo
+C 0xAAAE la primera del grupo siguiente
+L 0xAABD hay_dos_iguales
+C 0xAABD 1
+C 0xAAC0 dos iguales, dragones y vientos, dora
+C 0xAAC4 otra vez desde el principio
+L 0xAAC7 lo_que_vale_con_cualquier_mano
+C 0xAAC7 el principio de la mano
+C 0xAACF la primera del grupo
+C 0xAAD2 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xAAD7 ¿un nueve?
+C 0xAADF ni unos, ni nueves, ni honores, 1
+C 0xAAE2 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xAAE8 unos_y_nueves_en_todos_los_grupos
+C 0xAAE8 otra vez desde el principio
+C 0xAAEA el principio de la mano
+C 0xAAEC cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAAF2 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAB00 los cinco grupos
+C 0xAB02 la segunda
+C 0xAB07 la primera del grupo
+C 0xAB0A el numero de la ficha dentro de su palo, de 0 a 8
+C 0xAB11 la tercera
+C 0xAB14 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xAB17 ¿un nueve?
+C 0xAB2A lo que vale
+C 0xAB2D lo que vale
+C 0xAB30 lo que vale
+C 0xAB33 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xAB39 con_algun_honor
+C 0xAB39 lo que vale
+C 0xAB3C 2
+C 0xAB3F trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xAB43 dragones_y_vientos
+C 0xAB43 otra vez desde el principio
+C 0xAB45 el principio de la mano
+C 0xAB47 las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+C 0xAB4D cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAB53 el viento de la ronda
+C 0xAB56 el viento del jugador
+C 0xAB60 la primera del grupo
+C 0xAB63 sin las marcas
+C 0xAB65 ¿un honor?
+C 0xAB69 ¿un viento?
+L 0xAB75 viento_que_vale
+C 0xAB75 si es el de la ronda y el del jugador, vale doble
+L 0xAB7F dragon
+L 0xAB80 el_grupo_siguiente
+C 0xAB8C 1 cada uno
+C 0xAB8F lo que vale
+C 0xAB94 se guarda cuantos son
+C 0xAB9A dos iguales, dragones y vientos, dora
+C 0xAB9D dos iguales, dragones y vientos, dora
+C 0xABA0 ¿dos trios de dragon?
+C 0xABA4 otra vez desde el principio
+C 0xABA6 el principio de la mano
+C 0xABA8 la pareja
+C 0xABAB ¿un honor?
+C 0xABAF ¿un viento?
+C 0xABB3 lo que vale
+C 0xABB6 dos trios y la pareja de dragones, 2
+C 0xABB9 trio en tres palos, tres seguidos, tres trios, dos dragones, extremos con honores, extremos, escaleras, sin extremos
+L 0xABBD un_solo_palo
+C 0xABBD otra vez desde el principio
+C 0xABBF el principio de la mano
+C 0xABC1 las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+C 0xABC8 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xABD3 el menor
+C 0xABD5 y el mayor
+C 0xABD7 trece
+C 0xABD9 la primera del grupo
+C 0xABDC sin las marcas
+C 0xABDF ¿un honor?
+C 0xABF2 mas de nueve de distancia: hay dos palos
+C 0xABF8 el numero de la ficha dentro de su palo, de 0 a 8
+C 0xAC04 con honores, 3
+C 0xAC07 lo que vale
+C 0xAC0A lo que vale
+C 0xAC0D cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xAC13 sin_ningun_honor
+C 0xAC13 lo que vale
+C 0xAC16 6
+C 0xAC18 lo que vale
+C 0xAC1B cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+L 0xAC1F todo_verde
+C 0xAC1F otra vez desde el principio
+C 0xAC21 el principio de la mano
+C 0xAC23 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAC2D trece
+C 0xAC2F la primera del grupo
+C 0xAC32 sin las marcas
+C 0xAC3A la siguiente de la lista verde
+C 0xAC46 hace falta el dragon
+C 0xAC4F lo que vale
+C 0xAC52 10 en total
+C 0xAC54 lo que vale
+C 0xAC57 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAC5B las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xAC67 el_dora
+C 0xAC67 otra vez desde el principio
+C 0xAC69 el principio de la mano
+C 0xAC6F el dora
+C 0xAC77 la primera del grupo
+C 0xAC7A sin las marcas
+C 0xAC7F 1 por cada ficha igual
+C 0xAC8A lo que vale
+C 0xAC8D lo que vale
+C 0xAC96 dos iguales, dragones y vientos, dora
+C 0xAC99 dos iguales, dragones y vientos, dora
+L 0xAC9C los_cuatro_vientos
+C 0xAC9C otra vez desde el principio
+C 0xAC9E el principio de la mano
+C 0xACA4 la pareja
+C 0xACA7 sin las marcas
+C 0xACA9 ¿un viento?
+C 0xACBB lo que vale
+C 0xACBE 10
+C 0xACC0 lo que vale
+C 0xACC3 las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xACC7 las_nueve_puertas
+C 0xACC7 otra vez desde el principio
+C 0xACC9 el principio de la mano
+C 0xACCB cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xACDC la primera del grupo
+C 0xACDF el numero de la ficha dentro de su palo, de 0 a 8
+C 0xACE9 los unos
+C 0xACEC ¿un nueve?
+C 0xACF0 los nueves
+C 0xACF6 las demas, una marca cada una
+C 0xAD10 lo que vale
+C 0xAD13 10 en total
+C 0xAD15 lo que vale
+C 0xAD18 cuatro trios, un palo, extremos puros, dos veces dos iguales, un palo con honores, siete parejas, 1 a 9, escalera en tres palos
+C 0xAD1C las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+L 0xAD20 listo
+C 0xAD20 otra vez desde el principio
+L 0xAD23 trece_huerfanos_o_nada
+C 0xAD23 el principio de la mano
+C 0xAD26 las doce que quedan
+C 0xAD2F el principio de la mano
+C 0xAD36 trece
+C 0xAD39 la primera del grupo
+C 0xAD3E una sola puede faltar aqui: la de la pareja
+C 0xAD49 otra vez desde el principio
+C 0xAD4B el principio de la mano
+C 0xAD4D la pareja
+C 0xAD53 lo que vale
+C 0xAD56 10, y 1 por no robar
+C 0xAD58 lo que vale
+C 0xAD5B las jugadas de 10: tres dragones, vientos, honores, extremos, verde, rueda, puertas y huerfanos
+C 0xAD6E otra vez desde el principio
+B 0xAD71 ===== LA PANTALLA DE LOS PUNTOS =====
+L 0xAD71 pantalla_de_puntos_nueva
+C 0xAD71 lo que da cada pareja: cuatro bytes de jugadas y lo que vale
+C 0xAD7F se queda con la pareja que mas vale
+C 0xAD90 nada: no era ron
+C 0xAD92 la mano
+C 0xAD95 en los colores de los caracteres
+C 0xAD9E las cifras
+C 0xADA1 en los colores de los caracteres
+C 0xADAD borra el sitio de los nombres
+C 0xADB5 en los colores de los caracteres
+C 0xADC0 en los colores de los caracteres
+C 0xADCE en los colores de los caracteres
+C 0xADD1 32 bytes
+C 0xADD4 los colores
+C 0xADD7 los recuadros
+C 0xADDB en los colores de los caracteres
+C 0xADDE pinta los letreros
+C 0xADE1 esconde los sprites
+C 0xADE9 el dragon, la ficha y la cifra de los lados
+C 0xADEC un sprite, con sus cuatro bytes
+C 0xADF4 en los colores de los caracteres
+C 0xADF7 un sprite, con sus cuatro bytes
+C 0xADFF en los colores de los caracteres
+C 0xAE02 un sprite, con sus cuatro bytes
+C 0xAE05 enciende esta pantalla
+C 0xAE1E los nombres
+C 0xAE24 veintisiete jugadas
+L 0xAE26 mira_una_jugada
+C 0xAE28 una marca por jugada
+C 0xAE2C pinta el nombre de una jugada
+C 0xAE2F y lo que vale
+C 0xAE39 el nombre siguiente: cuatro caracteres
+C 0xAE3F ocho marcas por byte
+L 0xAE44 y_el_total
+C 0xAE44 siempre, "sin robar"
+C 0xAE47 y lo que vale
+C 0xAE56 pinta el nombre de una jugada
+C 0xAE59 y lo que vale
+L 0xAE5F nombre_de_jugada
+C 0xAE65 la de los tres trios seguidos
+C 0xAE69 ¿la cuenta como tres escaleras iguales?
+C 0xAE6D ese es otro nombre: "一色同順"
+C 0xAE74 siete sitios: el septimo y el octavo comparten
+C 0xAE7C por 128
+C 0xAE85 en los colores de los caracteres
+L 0xAE8B un_kanji
+C 0xAE90 por 32
+C 0xAEA7 32 bytes
+C 0xAEB1 un renglon de la pantalla
+C 0xAEB5 el siguiente
+L 0xAEC0 lo_que_vale
+C 0xAEC7 lo que vale la mano
+C 0xAECB el total
+C 0xAECD las grandes, 10
+C 0xAED3 un solo palo, 6
+C 0xAEEC dragones y vientos: cuantos
+C 0xAEED cuantos, en los bits 4 a 6
+C 0xAEFE dora: cuantos
+L 0xAF10 escribe_el_valor
+C 0xAF10 en la columna 19
+C 0xAF19 las decenas
+C 0xAF23 pinta una cifra grande
+C 0xAF29 pinta una cifra grande
+L 0xAF30 y_tres_ceros
+C 0xAF32 pinta una cifra grande
+L 0xAF3F cifra_grande
+C 0xAF46 por tres filas
+C 0xAF4C en los colores de los caracteres
+C 0xAF4F HL + 32 x E + D: la casilla
+C 0xAF53 cuatro caracteres por cifra
+C 0xAF59 sitio para montar un sprite o un numero
+C 0xAF5D dibujo arriba a la izquierda
+C 0xAF61 abajo a la izquierda
+C 0xAF65 arriba a la derecha
+C 0xAF69 abajo a la derecha
+C 0xAF6D sitio para montar un sprite o un numero
+C 0xAF78 un renglon de la pantalla
+C 0xAF7C sitio para montar un sprite o un numero
+L 0xAF8C dibuja_el_menu
+C 0xAF8C en los dibujos de los sprites
+C 0xAF97 los caracteres
+C 0xAF9A en los dibujos de los sprites
+C 0xAFA6 en los dibujos de los sprites
+C 0xAFB2 en los dibujos de los sprites
+C 0xAFBE en los dibujos de los sprites
+C 0xAFC7 en los colores de los caracteres
+C 0xAFD2 en los colores de los caracteres
+C 0xAFDD los colores
+C 0xAFE0 en los colores de los caracteres
+C 0xAFE3 32 bytes
+C 0xAFED en los colores de los caracteres
+C 0xAFF0 pinta los letreros
+C 0xAFF3 esconde los sprites
+B 0xBC5B ===== EL SONIDO =====
+L 0xBC5B interrupcion Sesenta veces por segundo
+C 0xBC60 las tres voces
+C 0xBC77 y lo manda todo de una vez
+C 0xBC7E lo que hubiera antes en el gancho
+L 0xBC81 una_voz
+C 0xBC86 parada
+C 0xBC8C la nota sigue
+C 0xBC8D vuelve a contar la duracion
+L 0xBC95 siguiente_orden
+C 0xBC9A no es una nota
+C 0xBC9E cero: silencio
+C 0xBCA2 doce notas por octava
+C 0xBCA6 una octava menos
+C 0xBCAB la nota dentro de la octava
+L 0xBCB8 baja_de_octava
+C 0xBCBB la mitad: una octava mas arriba
+L 0xBCC3 redondea
+L 0xBCC8 pone_el_tono
+C 0xBCCE dos registros por voz
+C 0xBCD0 guarda un registro del sonido
+C 0xBCD5 guarda un registro del sonido
+C 0xBCDD y el volumen
+L 0xBCDF apunta_registro Lo escribe luego, si ha cambiado
+C 0xBCE1 el valor
+C 0xBCEB y su marca, dieciseis mas alla
+C 0xBCED marcado: ha cambiado
+L 0xBCF2 ordenes_de_la_musica
+C 0xBCF2 80h a BFh: cuanto duran las notas
+C 0xBCF6 C0h: para la voz
+C 0xBCFA C1h a CFh: el volumen
+C 0xBCFC DFh: vuelta al principio
+C 0xBD00 F0h: la duracion, en el byte siguiente
+C 0xBD05 FFh: se acabo
+L 0xBD0C duracion
+C 0xBD10 con la que se cuenta cada nota
+L 0xBD15 para_la_voz
+C 0xBD15 vuelve al principio de la voz
+L 0xBD1B callada
+C 0xBD22 guarda un registro del sonido
+L 0xBD25 volumen
+L 0xBD2C vuelta_al_principio
+C 0xBD30 vuelve al principio de la voz
+L 0xBD36 duracion_larga
+L 0xBD41 fin_de_la_voz
+L 0xBD44 marca_callada
+L 0xBD46 apunta_como_esta
+C 0xBD49 el primer byte de la voz: 0, suena; FF, no
+L 0xBD4E lee_un_byte
+C 0xBD50 por donde va
+L 0xBD55 guarda_por_donde_va
+C 0xBD55 donde leera la proxima vez
+L 0xBD5B al_principio
+L 0xBD65 al_chip
+C 0xBD65 catorce registros
+C 0xBD6F este no ha cambiado
+C 0xBD71 ya esta
+L 0xBD81 manda_a_las_voces Dos bits por voz: 0 nada, 1 parar, 2 empezar, 3 seguir
+C 0xBD87 la ultima voz, y hacia atras
+L 0xBD9B manda_a_una_voz
+C 0xBDA3 nada
+C 0xBDA7 parar
+C 0xBDAB seguir
+C 0xBDAD empezar
+C 0xBDBA los dos bits siguientes
+C 0xBDBC la voz siguiente
+C 0xBDC7 la calla
+L 0xBDCD prepara_voz A, cual; DE, su musica
+C 0xBDD5 la primera
+C 0xBDDF no hay mas de tres
+L 0xBDE8 sonido_a_cero
+C 0xBDE9 los valores
+C 0xBDF6 las tres voces, sin ruido
+C 0xBDFB y las marcas, para que se escriban todos
+C 0xBE06 las tres voces
+L 0xBE15 voz_nueva
+L 0xBE3B engancha
+C 0xBE40 el gancho del reloj
+C 0xBE49 ya estaba
+C 0xBE4B el gancho del reloj
+C 0xBE51 guarda lo que hubiera
+C 0xBE56 y pone el salto
+C 0xBE59 el gancho del reloj
+L 0xBE69 ruido C, cual, por ocho
+C 0xBE73 los tres primeros, para la voz C y el ruido
+C 0xBE80 que voces suenan, y cual lleva ruido
+C 0xBE85 volumen y envolvente

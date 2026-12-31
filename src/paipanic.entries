@@ -1,0 +1,3 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+0x8012   # INIT
+0xBC5B   # la interrupcion: 0xBE66 (un JP) se copia en el gancho 0xFD9F
